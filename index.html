@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Ti ❤️</title>
+
+<style>
+body{
+    margin:0;
+    background:black;
+    overflow:hidden;
+    font-family: Arial, sans-serif;
+}
+canvas{ position:fixed; inset:0; }
+
+/* BOTÓN */
+#start-screen{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    z-index:60;
+}
+#start-screen button{
+    padding:15px 30px;
+    font-size:1.5rem;
+    border:none;
+    border-radius:30px;
+    background:red;
+    color:white;
+}
+
+/* INTRO */
+#intro-matrix{
+    position:fixed;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+}
+
+/* ÁRBOL */
+.tree-wrapper{
+    position:relative;
+    font-size:120px;
+}
+.tree{
+    filter:drop-shadow(0 0 20px green);
+}
+.star{
+    position:absolute;
+    top:-40px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:40px;
+    color:gold;
+    animation:glow 1.5s infinite alternate;
+}
+
+/* LUCES */
+.light{
+    position:absolute;
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    animation:blink 1s infinite alternate;
+}
+.red{ background:red; box-shadow:0 0 10px red; }
+.blue{ background:cyan; box-shadow:0 0 10px cyan; }
+.yellow{ background:yellow; box-shadow:0 0 10px yellow; }
+
+@keyframes blink{
+    from{ opacity:0.3; }
+    to{ opacity:1; }
+}
+@keyframes glow{
+    from{ text-shadow:0 0 10px gold; }
+    to{ text-shadow:0 0 25px gold; }
+}
+
+/* TEXTO INTRO */
+.intro-text{
+    color:red;
+    font-size:3.5rem;
+    font-weight:bold;
+    text-align:center;
+    margin-top:20px;
+    text-shadow:0 0 20px red,0 0 40px white;
+}
+.intro-binary{
+    color:#00ff41;
+    margin-top:15px;
+    text-shadow:0 0 10px #00ff41;
+}
+
+/* FOTOS */
+#photo-container{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+}
+#photo-container img{
+    max-width:70%;
+    max-height:60%;
+    border-radius:20px;
+    opacity:0;
+    transition:opacity 2s;
+    box-shadow:0 0 30px red;
+}
+#photo-text{
+    color:white;
+    font-size:1.8rem;
+    margin-top:20px;
+    min-height:60px;
+    text-align:center;
+}
+
+/* CARTA */
+#letter{
+    position:fixed;
+    inset:0;
+    display:none;
+    padding:40px;
+    background:rgba(0,0,0,0.9);
+    color:white;
+    font-size:1.3rem;
+    line-height:1.7;
+    overflow-y:auto;
+}
+#letter h1{
+    text-align:center;
+    color:pink;
+}
+
+/* PÉTALOS */
+.petal{
+    position:fixed;
+    font-size:24px;
+    animation:fall 8s linear infinite;
+}
+@keyframes fall{
+    from{ transform:translateY(-10vh) rotate(0deg); opacity:1;}
+    to{ transform:translateY(110vh) rotate(360deg); opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<div id="start-screen">
+    <h1>💖 Para Ti 💖</h1>
+    <button onclick="start()">Tocar para comenzar</button>
+</div>
+
+<audio id="music" src="cancion.mp3" loop preload="auto"></audio>
+<canvas id="canvas"></canvas>
+
+<!-- INTRO -->
+<div id="intro-matrix">
+    <div class="tree-wrapper">
+        <div class="star">⭐</div>
+        <div class="tree">🎄</div>
+
+        <!-- LUCES -->
+        <div class="light red" style="top:30px; left:20px;"></div>
+        <div class="light blue" style="top:60px; right:30px;"></div>
+        <div class="light yellow" style="top:90px; left:50px;"></div>
+        <div class="light red" style="top:120px; right:40px;"></div>
+        <div class="light blue" style="top:150px; left:30px;"></div>
+    </div>
+
+    <div class="intro-text">
+        FELIZ NAVIDAD<br>MY<br>CHAPARRITA
+    </div>
+    <div class="intro-binary">
+        01110100 01100101 00100000 01100001 01101101 01101111
+    </div>
+</div>
+
+<!-- FOTOS -->
+<div id="photo-container">
+    <img id="photo">
+    <div id="photo-text"></div>
+</div>
+
+<!-- CARTA -->
+<div id="letter">
+    <h1>Para ti ❤️</h1>
+    <div id="letter-text"></div>
+</div>
+
+<script>
+// ================= START =================
+function start(){
+    document.getElementById("start-screen").style.display="none";
+    const music=document.getElementById("music");
+    music.volume=0.8;
+    music.play();
+    matrix();
+
+    const intro=document.getElementById("intro-matrix");
+    intro.style.display="flex";
+
+    setTimeout(()=>{
+        intro.style.opacity="0";
+        intro.style.transition="opacity 2s";
+        setTimeout(()=>{
+            intro.style.display="none";
+            showSlides();
+        },2000);
+    },10000);
+}
+
+// ================= MATRIX =================
+function matrix(){
+    const c=document.getElementById("canvas");
+    const ctx=c.getContext("2d");
+    c.width=innerWidth;
+    c.height=innerHeight;
+    const size=16;
+    const cols=c.width/size;
+    const drops=Array.from({length:cols},()=>1);
+    setInterval(()=>{
+        ctx.fillStyle="rgba(0,0,0,0.05)";
+        ctx.fillRect(0,0,c.width,c.height);
+        ctx.fillStyle="#0F0";
+        ctx.font=size+"px monospace";
+        drops.forEach((y,i)=>{
+            ctx.fillText(Math.random()>0.5?"0":"1",i*size,y*size);
+            if(y*size>c.height&&Math.random()>0.98)drops[i]=0;
+            drops[i]++;
+        });
+    },33);
+}
+
+// ================= SLIDES =================
+const slides=[
+ {img:"foto1.jpeg",text:"Eres lo mejor que me paso "},
+ {img:"foto2.jpeg",text:"Mi cocorito es tuyo amor  "},
+ {img:"foto3.jpeg",text:"A tu lado todo es perfecto, todo es unico "},
+ {img:"foto4.jpeg",text:"Te amo hoy al igual que se que te amare todos los dias"},
+ {img:"foto5.jpeg",text:"Cada recuerdo contigo es un tesoro  💞"},
+ {img:"foto6.jpeg",text:"Gracias por ser mi felicidad "}
+];
+
+let i=0;
+const photo=document.getElementById("photo");
+const textBox=document.getElementById("photo-text");
+
+function typeText(t,el,j=0){
+    if(j===0)el.textContent="";
+    if(j<t.length){
+        el.textContent+=t[j];
+        setTimeout(()=>typeText(t,el,j+1),50);
+    }
+}
+
+function showSlides(){
+    document.getElementById("photo-container").style.opacity="1";
+    if(i>=slides.length){
+        document.getElementById("photo-container").style.display="none";
+        showLetter();
+        return;
+    }
+    photo.src=slides[i].img;
+    photo.style.opacity="1";
+    typeText(slides[i].text,textBox);
+    setTimeout(()=>{
+        photo.style.opacity="0";
+        textBox.textContent="";
+        i++;
+        setTimeout(showSlides,2000);
+    },5000);
+}
+
+// ================= CARTA =================
+const letterText = `
+Desde el momento en que llegaste a formar parte de mi vida,
+todo empezó a tener más sentido.
+
+Tu sonrisa es mi lugar seguro,
+y tu voz, mi calma favorita.
+
+Gracias por existir,
+por ser tú,
+y por llenar mis días de amor.
+
+Por estar hay siemre que lo necesito ,
+Por ser la persona que me ayuda a ser mejor,
+Por tener todo lo que me gusta ,
+Y que lo mejor que me pudo haber pasado , 
+Fue el haverte conocido el haberte encontrado ,
+El poder conincidir contigo y estar hoy junto a ti .
+
+Con todo mi corazón TE AMO MY CHAPARRITA 
+`;
+
+function showLetter(){
+    document.getElementById("letter").style.display="block";
+    petals();
+    typeText(letterText, document.getElementById("letter-text"));
+}
+
+// ================= PETALOS =================
+function petals(){
+    setInterval(()=>{
+        const p=document.createElement("div");
+        p.className="petal";
+        p.textContent="🌹";
+        p.style.left=Math.random()*100+"vw";
+        document.body.appendChild(p);
+        setTimeout(()=>p.remove(),8000);
+    },600);
+}
+</script>
+
+</body>
+</html>
